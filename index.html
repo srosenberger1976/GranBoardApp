@@ -897,6 +897,11 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
     <button onclick="undoLastDart()" class="game-action-btn" style="flex: 1; background: linear-gradient(180deg, #ff4b5c, #c82333); color: white;">
         ↩️ Wurf zurück
     </button>
+    <button onclick="manuellerSpielerWechsel()" class="game-action-btn" style="flex: 1.3; background: linear-gradient(180deg, #ffc107, #d39e00); border-top: 1px solid #ffe082; color: #000000;">
+        ➡️ Nächster Spieler
+    </button>
+
+
     <button onclick="skipMatch()" class="game-action-btn" style="flex: 1; background: linear-gradient(180deg, #444, #222); border: 1px solid #555; color: #ddd;">
         ⏭️ Match überspringen
     </button>
@@ -1177,18 +1182,21 @@ const standardPlanDSH = [
  { id: 32, modus: "501 MO/Doppel", heim: "H1 + H3", gast: "G4 + G2", type: "501", reihenfolge: ["G4", "H2", "G1", "H3"] }
 ];
 
-function aktiviereLigaPlan() {
-  const dropdown = document.getElementById('ligaAuswahlDropdown');
-  const auswahl = dropdown ? dropdown.value : "MKK";
-  
-  if (auswahl === "DSH") {
-    ligaSpiele = JSON.parse(JSON.stringify(standardPlanDSH));
-    console.log("DSH Liga-Spielplan erfolgreich im Speicher geladen!");
-  } else {
-    ligaSpiele = JSON.parse(JSON.stringify(standardPlanMKK));
-    console.log("MKK Liga-Spielplan erfolgreich im Speicher geladen!");
-  }
+function aktiviereLigaPlan(gespeicherteLiga) {
+    const dropdown = document.getElementById('ligaAuswahlDropdown');
+    const auswahl = gespeicherteLiga || (dropdown ? dropdown.value : "MKK");
+    localStorage.setItem('mkk_gewaehlteLiga', auswahl);
+    if (dropdown) dropdown.value = auswahl;
+
+    if (auswahl === "DSH") {
+        ligaSpiele = JSON.parse(JSON.stringify(standardPlanDSH));
+        console.log("DSH Liga-Spielplan erfolgreich im Speicher geladen!");
+    } else {
+        ligaSpiele = JSON.parse(JSON.stringify(standardPlanMKK));
+        console.log("MKK Liga-Spielplan erfolgreich im Speicher geladen!");
+    }
 }
+
 
 // Sicheres Einklinken in das DOM nach dem Laden der Seite
 document.addEventListener('DOMContentLoaded', () => {
@@ -1413,6 +1421,14 @@ document.addEventListener('DOMContentLoaded', () => {
             activePlayerNames = JSON.parse(geladeneNamen);
         }
 
+        // WICHTIG FÜR F5: Spielplan (MKK oder DSH) sofort wiederherstellen!
+        const gespeicherteLiga = localStorage.getItem('mkk_gewaehlteLiga') || "MKK";
+        if (typeof aktiviereLigaPlan === 'function') {
+            aktiviereLigaPlan(gespeicherteLiga);
+        }
+
+
+
         // Jetzt kann ladeAktuellesMatch() gefahrlos laufen, ohne den Speicher zu überschreiben
         if (typeof ladeAktuellesMatch === 'function') {
             ladeAktuellesMatch();
@@ -1420,9 +1436,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let f5_safe_werfer = parseInt(localStorage.getItem('mkk_activePlayerIdx') || '0', 10);
         let f5_safe_darts = parseInt(localStorage.getItem('mkk_dartCount') || '0', 10);
-        activePlayerIdx = f5_safe_werfer;
-        window.activePlayerIdx = f5_safe_werfer;
-        dartCount = f5_safe_darts;
+
+
+
+        activePlayerIdx = Number(f5_safe_werfer) || 0;
+        window.activePlayerIdx = activePlayerIdx;
+        dartCount = Number(f5_safe_darts) || 0;
 
         window.currentTurnDarts = [];
         if (dartCount > 0) {
@@ -1437,16 +1456,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (window.currentTurnDarts.length === 0) {
                 for (let d = 0; d < dartCount; d++) { window.currentTurnDarts.push(1); }
-            }
-            
-            let geladeneEchtePunkte = [];
-            try {
-                let gespeichertePunkte = localStorage.getItem('mkk_f5_echte_punkte');
-                if (gespeichertePunkte) geladeneEchtePunkte = JSON.parse(gespeichertePunkte);
-            } catch(e) {}
-            
-            if (geladeneEchtePunkte.length > 0 && document.getElementById('dartScoreText')) {
-                document.getElementById('dartScoreText').innerText = geladeneEchtePunkte[geladeneEchtePunkte.length - 1];
             }
         }
 
@@ -1464,6 +1473,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const gespeicherteLiveScores = localStorage.getItem('mkk_livePlayerScores') || localStorage.getItem('livePlayerScores');
         if (gespeicherteLiveScores) {
             livePlayerScores = JSON.parse(gespeicherteLiveScores);
+        }
+
+        // Aktuelle Aufnahme-Würfe (Schubladen) wiederherstellen
+        const gespeicherteSchubladen = localStorage.getItem('mkk_spieler_schubladen_speicher');
+        if (gespeicherteSchubladen) {
+            window.mkk_spieler_schubladen = JSON.parse(gespeicherteSchubladen);
+        } else {
+            window.mkk_spieler_schubladen = {};
         }
 
         // Wurfhistorie (historyStack) für den Zurück-Button retten
@@ -1491,37 +1508,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mainApp) mainApp.style.setProperty('display', 'block', 'important');
         if (tabNav) tabNav.style.setProperty('display', 'flex', 'important');
 
-        // Alle Oberflächen, Tabellen und den Spielbericht live neu aufbauen
-        updateSubstitutionDropdowns();
-        updateRangliste();
-        renderSpielbericht();
-        
         // Blockaden und Banner zurücksetzen
-        if (typeof isPullingDarts !== 'undefined') window.isPullingDarts = false;
-        if (typeof isFreezeActive !== 'undefined') window.isFreezeActive = false;
+        window.isPullingDarts = false;
+        window.isFreezeActive = false;
         if (document.getElementById('pullDartsBanner')) document.getElementById('pullDartsBanner').style.display = 'none';
         if (document.getElementById('freezeWarning')) document.getElementById('freezeWarning').style.display = 'none';
 
-        // Schleife hält die Hauptvariablen während des Bluetooth-Aufbaus bombenfest stabil
-        for (let i = 1; i <= 15; i++) {
-            let tId = setTimeout(() => {
-                if (window.mkk_is_loading === true) {
-                    activePlayerIdx = f5_safe_werfer;
-                    window.activePlayerIdx = f5_safe_werfer;
-                    dartCount = f5_safe_darts;
-                }
-                if (typeof updateMultiScoreGrid === 'function' && typeof ligaSpiele !== 'undefined' && ligaSpiele[currentMatchIndex]) {
-                    updateMultiScoreGrid(ligaSpiele[currentMatchIndex]);
-                }
-            }, i * 150);
-            window.mkk_anlauf_timers.push(tId);
-        }
+        // Ladeschutz SOFORT freigeben, damit der nächste Wurf sofort zählt!
+        window.mkk_is_loading = false;
 
-        // Löst die Bremse erst, wenn alle Daten stabil im Speicher verriegelt sind
-        setTimeout(() => {
-            window.mkk_is_loading = false;
-            console.log("💾 System stabil geladen. Spieldaten sind sicher!");
-        }, 3500);
+        // Alle Oberflächen, Tabellen und den Spielbericht einmal sauber neu aufbauen
+        updateSubstitutionDropdowns();
+        updateRangliste();
+        renderSpielbericht();
+        if (typeof updateMultiScoreGrid === 'function' && ligaSpiele[currentMatchIndex]) {
+            updateMultiScoreGrid(ligaSpiele[currentMatchIndex]);
+        }
+        console.log("System stabil geladen. Spieldaten sind sicher!");
+
         
         if (typeof switchTab === 'function') {
             switchTab('game');
@@ -1712,6 +1716,13 @@ function speichereSpielstand() {
     if (window.currentTurnDarts) {
         localStorage.setItem('mkk_currentTurnDartsArray', JSON.stringify(window.currentTurnDarts));
     }
+
+
+if (window.mkk_spieler_schubladen) {
+    localStorage.setItem('mkk_spieler_schubladen_speicher', JSON.stringify(window.mkk_spieler_schubladen));
+}
+
+
 
     let mkk_echtePunkteListe = [];
     try {
@@ -1953,6 +1964,16 @@ function updateRangliste() {
     }
   });
 
+
+    if (!window.spielerPositionen) window.spielerPositionen = {};
+    slots.forEach(k => {
+        if (aktuelleNamen[k] && aktuelleNamen[k] !== k) {
+            window.spielerPositionen[aktuelleNamen[k]] = k;
+        }
+    });
+
+
+
   // 🎯 LIVE-BERECHNUNG DER ABSOLVIERTEN SPIELE AUS DEM SPIELBERICHT
   // Wir zählen für jeden Spielernamen, wie oft er in den beendeten Partien aufgestellt war
   const tatsaechlicheSpieleZaehler = {};
@@ -2016,7 +2037,14 @@ function updateRangliste() {
   Object.keys(window.spielerStats).forEach(name => {
     if (name && name.trim() !== "" && !bereitsErfassteNamen.has(name)) {
       let stats = window.spielerStats[name] || { h180: 0, h150: 0, hf100: 0, assists: 0, siege: 0 };
-      let historischerKey = (window.spielerPositionen && window.spielerPositionen[name]) || "H_Historisch";
+            let gefundenerSlot = Object.keys(aktuelleNamen).find(slot => aktuelleNamen[slot] === name)
+                || (window.activePlayerNames && Object.keys(window.activePlayerNames).find(slot => window.activePlayerNames[slot] === name));
+            let historischerKey = gefundenerSlot || (window.spielerPositionen && window.spielerPositionen[name]) || ((name.startsWith("Gast") || name.includes(" G")) ? "G_Historisch" : "H_Historisch");
+
+
+
+
+
       let spieleAnzahl = tatsaechlicheSpieleZaehler[name] || 0;
 
       gemappteSpieler.push({
@@ -2346,6 +2374,72 @@ function executeSubstitution(team) {
 
  function skipMatch() { if (currentMatchIndex < ligaSpiele.length) { ligaSpiele[currentMatchIndex].ergebnis = "Skipped"; currentMatchIndex++; ladeAktuellesMatch(); } }
 
+function manuellerSpielerWechsel() {
+    if (typeof ligaSpiele === 'undefined' || !ligaSpiele[currentMatchIndex]) return;
+    let spiel = ligaSpiele[currentMatchIndex];
+
+    // Laufende Sperren & Banner sauber beenden
+    window.isPullingDarts = false;
+    isPullingDarts = false;
+    const pullBanner = document.getElementById('pullDartsBanner');
+    if (pullBanner) pullBanner.style.display = 'none';
+
+    // Aktuelle Aufnahme abschließen & Zähler zurücksetzen
+    window.currentTurnDarts = [];
+    dartCount = 0;
+
+    // Zum nächsten Spieler in der Reihenfolge wechseln (2er Einzel oder 4er Doppel)
+    activePlayerIdx = (spiel.reihenfolge.length === 4)
+        ? (activePlayerIdx + 1) % 4
+        : (activePlayerIdx + 1) % 2;
+    window.activePlayerIdx = activePlayerIdx;
+
+    if (typeof playCustomSound === 'function') {
+        playCustomSound('mkk_sound_change', 'playerchange.wav');
+    }
+
+    let nk = spiel.reihenfolge[activePlayerIdx];
+    let nName = (typeof getAktuellenSpielerName === 'function')
+        ? getAktuellenSpielerName(nk, spiel.id)
+        : (activePlayerNames[nk] || nk);
+
+    if (document.getElementById('playerTurn')) {
+        document.getElementById('playerTurn').innerText = nk + ": " + nName;
+    }
+    if (document.getElementById('wurfAnzeigeRechts')) {
+        document.getElementById('wurfAnzeigeRechts').innerText = "Bereit...";
+    }
+
+    // Großes Scoreboard aktualisieren
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    if (scoreDisplay) {
+        if (spiel.type === "501") {
+            scoreDisplay.innerText = livePlayerScores[nk];
+        } else {
+            scoreDisplay.innerText = "Heim: " + teamScores["Heim"] + " | Gast: " + teamScores["Gast"];
+        }
+    }
+
+    // Freeze-Warnung im Doppel prüfen
+    const fDiv = document.getElementById('freezeWarning');
+    if (spiel.type === "501" && spiel.reihenfolge.length === 4) {
+        let pK = spiel.reihenfolge.find(k => k !== nk && k.startsWith(nk.charAt(0)));
+        let g1 = spiel.reihenfolge.find(k => !k.startsWith(nk.charAt(0)));
+        let g2 = spiel.reihenfolge.find(k => k !== g1 && !k.startsWith(nk.charAt(0)));
+        let isFrozenNext = livePlayerScores[pK] > (livePlayerScores[g1] + livePlayerScores[g2]);
+        if (fDiv) fDiv.style.display = isFrozenNext ? 'block' : 'none';
+    } else {
+        if (fDiv) fDiv.style.display = 'none';
+    }
+
+    if (typeof updateMultiScoreGrid === 'function') updateMultiScoreGrid(spiel);
+    if (typeof speichereSpielstand === 'function') speichereSpielstand();
+    if (typeof confirmDartAndResetLed === 'function') confirmDartAndResetLed();
+    if (typeof log === 'function') log("Manueller Spielerwechsel zu " + nName + " (" + nk + ")");
+}
+
+
+
 function undoLastDart() {
   // 1. Prüfen, ob überhaupt Zustände im historyStack existieren
   let stack = typeof historyStack !== 'undefined' ? historyStack : window.historyStack;
@@ -2457,6 +2551,13 @@ function playCustomSound(key, defaultFile) {
 function spieleLogikAusfuehren(hardwareKey) {
   let hit = EXACT_BOARD_MATRIX[hardwareKey];
   if (!hit) { hit = { v: 0, m: 1, t: "Fehlwurf" }; } //
+
+    // Stoppt laufende F5-Anlauf-Timer sofort beim ersten echten Wurf!
+    if (window.mkk_anlauf_timers && window.mkk_anlauf_timers.length > 0) {
+        window.mkk_anlauf_timers.forEach(tId => clearTimeout(tId));
+        window.mkk_anlauf_timers = [];
+    }
+    window.mkk_is_loading = false;
 
   // =================================================================
   // SPEZIFISCHER LOKALER WURF-SAMMLER NACH SPIELER-KÜRZEL (FIX)
@@ -2577,10 +2678,7 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
     setTimeout(() => { txtBox.style.transform = "scale(0.4)"; overlay.style.display = "none"; }, 750);
   }
 
-  if (document.getElementById('wurfAnzeigeRechts')) {
-    let anzeigeWert = (hit.v === 25 && window.selectedBullMode === "50/50") ? 50 : hit.v;
-    document.getElementById('wurfAnzeigeRechts').innerText = hit.t + " " + anzeigeWert;
-  }
+
   if (document.getElementById('playerTurn')) document.getElementById('playerTurn').innerText = aktK + ": " + aktName;
  
   const histDiv = document.getElementById('history');
@@ -3122,10 +3220,19 @@ function ladeAktuellesMatch() {
     amo.innerText = "Spiel " + spiel.id + ": " + spiel.modus;
   }
  
-  activePlayerIdx = 0; 
-  dartCount = 0; 
-  livePlayerScores = {}; 
-  teamScores = { "Heim": 0, "Gast": 0 };
+
+
+
+
+
+
+    if (window.mkk_is_loading !== true) {
+        activePlayerIdx = 0;
+        dartCount = 0;
+        livePlayerScores = {};
+        teamScores = { "Heim": 0, "Gast": 0 };
+    }
+
  
   const cricketDisp = document.getElementById('cricketDisplay');
   const grid = document.getElementById('multiScoreGrid');
@@ -3621,6 +3728,13 @@ const SPIELER_DATEI_URL = window.location.origin + AKTUELLER_PFAD + "spieler.txt
 function ladeMkkTeamsAusGitHubText() {
   // Wenn lokal auf der Festplatte des PCs getestet wird
   if (window.location.protocol === 'file:') {
+
+        // WICHTIG: Wenn nach F5 bereits ein Spiel aktiv läuft, NICHTS überschreiben!
+        if (localStorage.getItem('mkk_currentMatchIndex') !== null) {
+            return;
+        }
+
+
     console.log("MKK-System: Lokaler PC-Test. Schalte direkt auf Textfelder.");
     aktualisiereTeamDropdownsDynamisch();
     setTimeout(() => {
