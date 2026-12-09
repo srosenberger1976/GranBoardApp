@@ -1430,6 +1430,19 @@ if (document.getElementById('variantSelect')) document.getElementById('variantSe
             activePlayerNames = JSON.parse(geladeneNamen);
         }
 
+const geladenePositionen = localStorage.getItem('mkk_spielerPositionen');
+if (geladenePositionen) {
+    window.spielerPositionen = JSON.parse(geladenePositionen);
+} else {
+    window.spielerPositionen = {};
+    Object.keys(activePlayerNames).forEach(slot => {
+        if (activePlayerNames[slot]) window.spielerPositionen[activePlayerNames[slot]] = slot;
+    });
+}
+
+
+
+
         // WICHTIG FÜR F5: Spielplan (MKK oder DSH) sofort wiederherstellen!
         const gespeicherteLiga = localStorage.getItem('mkk_gewaehlteLiga') || "MKK";
         if (typeof aktiviereLigaPlan === 'function') {
@@ -1707,6 +1720,13 @@ localStorage.setItem('mkk_selectedVariant', selectedVariant || "OI/OO");
     localStorage.setItem('mkk_activePlayerNames', JSON.stringify(activePlayerNames));
     localStorage.setItem('mkk_spielerStats', JSON.stringify(window.spielerStats || {}));
     
+
+if (window.spielerPositionen) {
+    localStorage.setItem('mkk_spielerPositionen', JSON.stringify(window.spielerPositionen));
+}
+
+
+
     if (document.getElementById('subLog')) {
         localStorage.setItem('mkk_subLogHTML', document.getElementById('subLog').innerHTML);
     }
@@ -2053,10 +2073,11 @@ function updateRangliste() {
   Object.keys(window.spielerStats).forEach(name => {
     if (name && name.trim() !== "" && !bereitsErfassteNamen.has(name)) {
       let stats = window.spielerStats[name] || { h180: 0, h150: 0, hf100: 0, assists: 0, siege: 0 };
-            let gefundenerSlot = Object.keys(aktuelleNamen).find(slot => aktuelleNamen[slot] === name)
-                || (window.activePlayerNames && Object.keys(window.activePlayerNames).find(slot => window.activePlayerNames[slot] === name));
-            let historischerKey = gefundenerSlot || (window.spielerPositionen && window.spielerPositionen[name]) || ((name.startsWith("Gast") || name.includes(" G")) ? "G_Historisch" : "H_Historisch");
 
+
+
+
+            let spieleAnzahl = tatsaechlicheSpieleZaehler[name] || 0;
 
 
 
