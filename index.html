@@ -371,7 +371,8 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
 }
 
 .score-board { 
-    font-size: clamp(75px, 18vh, 190px) !important; /* Passt sich perfekt an Handy, Tablet & TV an */
+    font-size: clamp(75px, 18vh, 190px);
+
     font-weight: 900; 
     color: #00ea92; 
     font-family: 'Segoe UI', monospace; 
@@ -1859,45 +1860,46 @@ function updateMultiScoreGrid(spiel) {
   const teamTotalGast = document.getElementById('teamTotalGast');
   const scoreDisp = document.getElementById('scoreDisplay');
   
-  if (!istCricket) {
-    let summeHeim = 0; 
-    let summeGast = 0;
-    spiel.reihenfolge.forEach(function(k, idx) {
-      var score = livePlayerScores[k] || 0; 
-      var aktivKlasse = (idx === activePlayerIdx) ? ' active' : '';
-      var teamKlasse = k.startsWith("H") ? " team-h" : " team-g";
-      if (k.startsWith("H")) { 
-        summeHeim += score; 
-      } else { 
-        summeGast += score; 
-      }
-grid.innerHTML += '<div class="player-card' + teamKlasse + aktivKlasse + '"><div class="p-name">' + getAktuellenSpielerName(k, spiel.id) + ' (' + k + ')</div><div class="p-score">' + score + '</div></div>';
 
+
+
+    let summeHeim = 0;
+    let summeGast = 0;
+
+    spiel.reihenfolge.forEach(function(k, idx) {
+        var score = livePlayerScores[k] || 0;
+        var aktivKlasse = (idx === activePlayerIdx) ? ' active' : '';
+        var teamKlasse = k.startsWith("H") ? " team-h" : " team-g";
+        if (k.startsWith("H")) {
+            summeHeim += score;
+        } else {
+            summeGast += score;
+        }
+        grid.innerHTML += '<div class="player-card' + teamKlasse + aktivKlasse + '"><div class="p-name">' + getAktuellenSpielerName(k, spiel.id) + ' (' + k + ')</div><div class="p-score">' + score + '</div></div>';
     });
-    
-    if (spiel.reihenfolge.length === 4 && teamTotalContainer && teamTotalHeim && teamTotalGast) {
-      teamTotalContainer.style.display = 'flex';
-      teamTotalHeim.style.visibility = 'visible';
-      teamTotalGast.style.visibility = 'visible';
-      teamTotalHeim.innerText = "Heim-Team Gesamt: " + summeHeim;
-      teamTotalGast.innerText = "Gast-Team Gesamt: " + summeGast;
+
+    if (!istCricket && spiel.reihenfolge.length === 4 && teamTotalContainer && teamTotalHeim && teamTotalGast) {
+        teamTotalContainer.style.display = 'flex';
+        teamTotalHeim.style.visibility = 'visible';
+        teamTotalGast.style.visibility = 'visible';
+        teamTotalHeim.innerText = "Heim-Team Gesamt: " + summeHeim;
+        teamTotalGast.innerText = "Gast-Team Gesamt: " + summeGast;
     } else if (teamTotalContainer && teamTotalHeim && teamTotalGast) {
-      teamTotalContainer.style.display = 'flex';
-      teamTotalHeim.style.visibility = 'hidden';
-      teamTotalGast.style.visibility = 'hidden';
+        teamTotalContainer.style.display = 'flex';
+        teamTotalHeim.style.visibility = 'hidden';
+        teamTotalGast.style.visibility = 'hidden';
     }
-    
+
     if (scoreDisp && (typeof isPullingDarts === 'undefined' || !isPullingDarts)) {
-      scoreDisp.innerText = livePlayerScores[spiel.reihenfolge[activePlayerIdx]] || 501;
+        if (!istCricket) {
+            scoreDisp.innerText = livePlayerScores[spiel.reihenfolge[activePlayerIdx]] || 501;
+            scoreDisp.style.setProperty('font-size', 'clamp(75px, 18vh, 190px)', 'important');
+        } else {
+            scoreDisp.innerText = "Heim: " + teamScores["Heim"] + " | Gast: " + teamScores["Gast"];
+            scoreDisp.style.setProperty('font-size', 'clamp(28px, 6vh, 52px)', 'important');
+        }
     }
-  } else {
-    if (teamTotalContainer) teamTotalContainer.style.display = 'none';
-  }
-  
-  if (scoreDisplay) { 
-    scoreDisplay.style.setProperty('font-size', istCricket ? '8vh' : '18vh'); 
-    scoreDisplay.style.setProperty('margin', istCricket ? '2px 0' : '5px 0'); 
-  }
+
   
   if (typeof dartCount !== 'undefined') {
     localStorage.setItem('mkk_dartCount', dartCount);
@@ -2741,16 +2743,24 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
  
   let istHeim = aktK.startsWith("H"), teamName = istHeim ? "Heim" : "Gast", gegnerTeam = istHeim ? "Gast" : "Heim";
   let points = hit.v * hit.m; 
-  if (hit.v === 25) {
-    if (window.selectedBullMode === "50/50") { points = 50; } 
-    else { points = (hit.m === 2) ? 50 : 25; }
-  }
 
-  const overlay = document.getElementById('dartScoreOverlay');
-  const txtBox = document.getElementById('dartScoreText');
-  if (overlay && txtBox && hit) {
-    let aktuellerDart = hit.v * hit.m;
-    if (hit.v === 25) { aktuellerDart = (window.selectedBullMode === "50/50") ? 50 : (hit.m === 2 ? 50 : 25); }
+
+
+    let istCricketSpiel = (typeof spiel !== 'undefined' && spiel.type !== "501");
+
+    if (hit.v === 25) {
+        if (!istCricketSpiel && window.selectedBullMode === "50/50") { points = 50; }
+        else { points = (hit.m === 2) ? 50 : 25; }
+    }
+
+    const overlay = document.getElementById('dartScoreOverlay');
+    const txtBox = document.getElementById('dartScoreText');
+    if (overlay && txtBox && hit) {
+        let aktuellerDart = hit.v * hit.m;
+        if (hit.v === 25) {
+            aktuellerDart = (!istCricketSpiel && window.selectedBullMode === "50/50") ? 50 : (hit.m === 2 ? 50 : 25);
+        }
+
     if (hit.v === 0) { aktuellerDart = 0; }
     if (!window.currentTurnDarts) window.currentTurnDarts = [];
     let temporaereKette = [...window.currentTurnDarts, aktuellerDart];
@@ -3335,12 +3345,16 @@ function ladeAktuellesMatch() {
     if (grid) grid.style.display = 'grid'; 
     spiel.reihenfolge.forEach(k => { livePlayerScores[k] = 501; });
     if (scoreDisp) scoreDisp.innerText = "501";
-  } else {
-    if (cricketDisp) cricketDisp.style.display = 'block';
-    if (grid) grid.style.display = 'none'; 
-    cricketHits = { "Heim": {15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0}, "Gast": {15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0} };
-    spiel.reihenfolge.forEach(k => { livePlayerScores[k] = 0; });
-    if (scoreDisp) scoreDisp.innerText = "Heim: 0 | Gast: 0";
+    } else {
+        if (cricketDisp) cricketDisp.style.display = 'block';
+        if (grid) grid.style.display = 'grid'; /* Zeigt auch im Cricket alle 4 Spieler an! */
+        cricketHits = { "Heim": {15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0}, "Gast": {15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0} };
+        spiel.reihenfolge.forEach(k => { livePlayerScores[k] = 0; });
+        if (scoreDisp) {
+            scoreDisp.innerText = "Heim: 0 | Gast: 0";
+            scoreDisp.style.setProperty('font-size', 'clamp(28px, 6vh, 52px)', 'important');
+        }
+
     previousCricketHits = null;
     updateCricketBildschirm();
   }
