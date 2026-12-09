@@ -526,6 +526,122 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
     .cricket-seg-badge-3d { font-size: 12px !important; padding: 6px 0 !important; }
 }
 
+
+/* =========================================================
+   KEIN SCROLLEN IM SPIELBETRIEB (100% FIT AUF JEDES DISPLAY)
+   ========================================================= */
+
+/* Im Spiel-Tab (501 & Cricket) darf nichts über den Bildschirmrand ragen */
+#tabContentGame.active {
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
+    overflow: hidden !important;
+    padding: 8px 10px !important;
+    justify-content: space-between !important;
+}
+
+#tabContentGame .game-layout {
+    height: 100% !important;
+    max-height: 100% !important;
+    gap: 6px !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+}
+
+/* Kompaktere Elemente im Spiel, damit immer Platz für alle Buttons bleibt */
+#tabContentGame .top-row {
+    padding: 6px 12px !important;
+    flex-shrink: 0;
+}
+
+#tabContentGame .team-total-container {
+    margin: 0 auto !important;
+    flex-shrink: 0;
+}
+
+#tabContentGame .top-modus-display,
+#tabContentGame .team-total-box {
+    padding: 6px 8px !important;
+}
+
+#tabContentGame .multi-score-grid {
+    margin-bottom: 0 !important;
+    gap: 6px !important;
+    flex-shrink: 0;
+}
+
+#tabContentGame .player-card {
+    padding: 6px 6px !important;
+}
+
+#tabContentGame .player-card .p-name {
+    font-size: 12px !important;
+    margin-bottom: 2px !important;
+}
+
+#tabContentGame .player-card .p-score {
+    font-size: clamp(20px, 3.5dvh, 32px) !important;
+    line-height: 1.1 !important;
+}
+
+/* Mittelteil (Scoreboard oder Cricket) nimmt genau den restlichen Platz ein */
+#tabContentGame .center-match {
+    flex: 1 1 auto !important;
+    min-height: 0 !important; /* Wichtig, damit Flexbox schrumpfen darf! */
+    padding: 6px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+}
+
+/* 501-Riesenpunktezahl passt sich an die verbleibende Höhe an */
+#tabContentGame .score-board {
+    font-size: clamp(54px, 16dvh, 175px) !important;
+    margin: 2px 0 !important;
+    line-height: 1 !important;
+}
+
+/* Cricket-Board passt sich ebenfalls ohne Scrollen an die Höhe an */
+#tabContentGame #cricketDisplay {
+    padding: 8px 6px !important;
+    max-height: 100% !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+#tabContentGame .cricket-grid-board {
+    gap: clamp(6px, 1.5dvh, 16px) !important;
+}
+
+#tabContentGame .cricket-seg-badge-3d {
+    padding: clamp(4px, 0.8dvh, 8px) 0 !important;
+    font-size: clamp(11px, 1.8dvh, 16px) !important;
+}
+
+#tabContentGame .hit-box-3d {
+    height: clamp(16px, 2.8dvh, 26px) !important;
+    width: clamp(14px, 3.2vw, 26px) !important;
+    font-size: clamp(10px, 1.6dvh, 15px) !important;
+}
+
+/* Untere Werfer-Leiste & Buttons fest verankert */
+#tabContentGame .big-player {
+    margin: 0 auto !important;
+    padding: 7px 12px !important;
+    font-size: 15px !important;
+    flex-shrink: 0;
+}
+
+#tabContentGame .game-action-btn {
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+}
+
+
+
+
 </style>
 </head>
 
