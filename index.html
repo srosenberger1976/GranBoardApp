@@ -782,6 +782,20 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
         </button>
     </div>
 
+
+    <!-- LIVE-KONTROLLBANNER VOR DEM START -->
+    <div id="setupKontrollBanner" style="margin-top: 18px; background: linear-gradient(145deg, #1b2836, #111822); border: 2px solid #00ea92; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 0 18px rgba(0, 234, 146, 0.25);">
+        <div style="font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">
+            ✅ Aktuelle Auswahl prüfen:
+        </div>
+        <div id="kontrollBannerText" style="font-size: 15px; font-weight: 900; color: #00ea92; line-height: 1.4;">
+            MKK Liga • Open In / Open Out • Full Bull (50/50)
+        </div>
+    </div>
+
+
+
+
     <!-- RUNDER 3D MATCH STARTEN BUTTON UNTEN RECHTS -->
     <div style="position: fixed; bottom: 20px; right: 20px; z-index: 99999;">
         <button onclick="aktiviereLigaPlan(); startLigaSpiel();" class="btn-start-3d" id="btnStartLiga">
@@ -1380,6 +1394,38 @@ function zeigeSpielAuswahl() {
   document.getElementById('spielerEingabeBereich').style.display = 'none';
   document.getElementById('spielAuswahlBereich').style.display = 'block';
 }
+
+
+function aktualisiereKontrollBanner() {
+    const ligaEl = document.getElementById('ligaAuswahlDropdown');
+    const varEl = document.getElementById('variantSelect');
+    const bullEl = document.getElementById('bullSelect');
+    const bannerText = document.getElementById('kontrollBannerText');
+    if (!bannerText) return;
+
+    const ligaName = ligaEl ? ligaEl.options[ligaEl.selectedIndex].text.split(' (')[0] : "MKK Liga";
+    const varName = varEl ? varEl.options[varEl.selectedIndex].text.replace(' (Standard)', '') : "Open In / Open Out";
+    const bullName = (bullEl && bullEl.value === "50/50") ? "Fat Bull (50/50)" : "Split Bull (25/50)";
+
+    bannerText.innerHTML = `${ligaName} &bull; <span style="color:#ffc107;">${varName}</span> &bull; <span style="color:#00d2ff;">${bullName}</span>`;
+}
+
+// Schaltet visuell zur Spielauswahl um und aktualisiert sofort das Banner
+function zeigeSpielAuswahl() {
+    document.getElementById('spielerEingabeBereich').style.display = 'none';
+    document.getElementById('spielAuswahlBereich').style.display = 'block';
+    aktualisiereKontrollBanner();
+}
+
+// Reagiert sofort auf jede Änderung in den drei Auswahl-Dropdowns
+document.addEventListener('DOMContentLoaded', () => {
+    ['ligaAuswahlDropdown', 'variantSelect', 'bullSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', aktualisiereKontrollBanner);
+    });
+});
+
+
 
 // Schaltet visuell zurück zur Spielereingabe
 function zeigeSpielerEingabe() {
@@ -3257,11 +3303,14 @@ function ladeAktuellesMatch() {
  
   let spiel = ligaSpiele[currentMatchIndex];
   
-  // MODUS NACH OBEN SCHREIBEN (In das neue Feld zwischen den Gesamtpunkten)
-  const amo = document.getElementById('activeMatchModusOben');
-  if (amo) {
-    amo.innerText = "Spiel " + spiel.id + ": " + spiel.modus;
-  }
+    // MODUS & REGELN NACH OBEN SCHREIBEN
+    const amo = document.getElementById('activeMatchModusOben');
+    if (amo) {
+        let bullInfo = (window.selectedBullMode === "50/50") ? "Fat Bull 50/50" : "Split Bull 25/50";
+        let regelnInfo = (spiel.type === "501") ? ` (${selectedVariant} | ${bullInfo})` : ` (${bullInfo})`;
+        amo.innerHTML = `Spiel ${spiel.id}: ${spiel.modus}<div style="font-size: 11px; color: #00ea92; margin-top: 2px;">${regelnInfo}</div>`;
+    }
+
  
 
 
