@@ -1416,6 +1416,15 @@ document.addEventListener('DOMContentLoaded', () => {
         window.teamNameHeim = localStorage.getItem('mkk_teamNameHeim') || "Heimteam";
         window.teamNameGast = localStorage.getItem('mkk_teamNameGast') || "Gastteam";
         
+
+window.selectedBullMode = localStorage.getItem('mkk_selectedBullMode') || "50/50";
+selectedVariant = localStorage.getItem('mkk_selectedVariant') || "OI/OO";
+if (document.getElementById('bullSelect')) document.getElementById('bullSelect').value = window.selectedBullMode;
+if (document.getElementById('variantSelect')) document.getElementById('variantSelect').value = selectedVariant;
+
+
+
+
         const geladeneNamen = localStorage.getItem('mkk_activePlayerNames');
         if (geladeneNamen) {
             activePlayerNames = JSON.parse(geladeneNamen);
@@ -1677,6 +1686,13 @@ function speichereSpielstand() {
     
     localStorage.setItem('mkk_teamNameHeim', window.teamNameHeim || "Heimteam");
     localStorage.setItem('mkk_teamNameGast', window.teamNameGast || "Gastteam");
+
+localStorage.setItem('mkk_selectedBullMode', window.selectedBullMode || "50/50");
+localStorage.setItem('mkk_selectedVariant', selectedVariant || "OI/OO");
+
+
+
+
     localStorage.setItem('mkk_livePlayerScores', JSON.stringify(livePlayerScores));
     
     if (!window.kapitaenHeim && document.getElementById('input_HeimKapitaen')) {
@@ -3003,6 +3019,12 @@ function ladeSpielstand() {
     window.teamNameHeim = localStorage.getItem('mkk_teamNameHeim') || "Heimteam";
     window.teamNameGast = localStorage.getItem('mkk_teamNameGast') || "Gastteam";
     
+
+
+
+
+
+
     window.kapitaenHeim = localStorage.getItem('mkk_kapitaenHeim') || "Nicht angegeben";
     window.kapitaenGast = localStorage.getItem('mkk_kapitaenGast') || "Nicht angegeben";
     
