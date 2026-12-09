@@ -1430,24 +1430,24 @@ if (document.getElementById('variantSelect')) document.getElementById('variantSe
             activePlayerNames = JSON.parse(geladeneNamen);
         }
 
-const geladenePositionen = localStorage.getItem('mkk_spielerPositionen');
-if (geladenePositionen) {
-    window.spielerPositionen = JSON.parse(geladenePositionen);
-} else {
-    window.spielerPositionen = {};
-    Object.keys(activePlayerNames).forEach(slot => {
-        if (activePlayerNames[slot]) window.spielerPositionen[activePlayerNames[slot]] = slot;
-    });
-}
-
-
-
+        const geladenePositionen = localStorage.getItem('mkk_spielerPositionen');
+        if (geladenePositionen) {
+            window.spielerPositionen = JSON.parse(geladenePositionen);
+        } else {
+            window.spielerPositionen = {};
+            Object.keys(activePlayerNames).forEach(slot => {
+                if (activePlayerNames[slot]) {
+                    window.spielerPositionen[activePlayerNames[slot]] = slot;
+                }
+            });
+        }
 
         // WICHTIG FÜR F5: Spielplan (MKK oder DSH) sofort wiederherstellen!
         const gespeicherteLiga = localStorage.getItem('mkk_gewaehlteLiga') || "MKK";
         if (typeof aktiviereLigaPlan === 'function') {
             aktiviereLigaPlan(gespeicherteLiga);
         }
+
 
 
 
@@ -2069,34 +2069,34 @@ function updateRangliste() {
     }
   });
 
-  // 2. Ausgewechselte/historische Spieler hinzufügen
-  Object.keys(window.spielerStats).forEach(name => {
-    if (name && name.trim() !== "" && !bereitsErfassteNamen.has(name)) {
-      let stats = window.spielerStats[name] || { h180: 0, h150: 0, hf100: 0, assists: 0, siege: 0 };
+    // 2. Ausgewechselte/historische Spieler hinzufügen
+    let gespeichertePos = {};
+    try { gespeichertePos = JSON.parse(localStorage.getItem('mkk_spielerPositionen') || '{}'); } catch(e) {}
+    let gespeicherteNamen = {};
+    try { gespeicherteNamen = JSON.parse(localStorage.getItem('mkk_activePlayerNames') || '{}'); } catch(e) {}
 
+    Object.keys(window.spielerStats).forEach(name => {
+        if (name && name.trim() !== "" && !bereitsErfassteNamen.has(name)) {
+            let stats = window.spielerStats[name] || { h180: 0, h150: 0, hf100: 0, assists: 0, siege: 0 };
 
-
-
+            let gefundenerSlot = Object.keys(gespeicherteNamen).find(slot => gespeicherteNamen[slot] === name)
+                || (window.activePlayerNames && Object.keys(window.activePlayerNames).find(slot => window.activePlayerNames[slot] === name));
+            let historischerKey = gefundenerSlot || gespeichertePos[name] || (window.spielerPositionen && window.spielerPositionen[name]) || "H_Historisch";
             let spieleAnzahl = tatsaechlicheSpieleZaehler[name] || 0;
 
-
-
-
-      let spieleAnzahl = tatsaechlicheSpieleZaehler[name] || 0;
-
-      gemappteSpieler.push({
-        key: historischerKey,
-        name: name,
-        spiele: spieleAnzahl,
-        siege: stats.siege || 0,
-        assists: stats.assists || 0,
-        punkte: (stats.siege * 2) + (stats.assists * 1),
-        h150: stats.h150 || 0,
-        h180: stats.h180 || 0,
-        hf100: stats.hf100 || 0
-      });
-    }
-  });
+            gemappteSpieler.push({
+                key: historischerKey,
+                name: name,
+                spiele: spieleAnzahl,
+                siege: stats.siege || 0,
+                assists: stats.assists || 0,
+                punkte: (stats.siege * 2) + (stats.assists * 1),
+                h150: stats.h150 || 0,
+                h180: stats.h180 || 0,
+                hf100: stats.hf100 || 0
+            });
+        }
+    });
 
   // 3. Strikte Trennung nach technischem Kürzel
   let heimSpieler = gemappteSpieler.filter(sp => sp.key.startsWith("H")).sort((a, b) => b.punkte - a.punkte);
