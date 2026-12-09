@@ -463,8 +463,17 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
 .cricket-zone-horizontal { display: flex; gap: 4px; justify-content: center; align-items: center; }
 .cricket-seg-badge-3d { width: 100%; max-width: 80px; background: linear-gradient(135deg, #2c2c2c 0%, #111111 100%); color: #fff; font-size: 16px; font-weight: 900; font-family: 'Segoe UI', sans-serif; text-align: center; padding: 8px 0; border-radius: 6px; border: 1px solid #444; box-shadow: 0 3px 0 #000, inset 0 1px 1px rgba(255,255,255,0.2); text-shadow: 0 1px 2px #000; }
 .hit-box-3d { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace; background: #111; border-radius: 4px; border: 2px solid #222; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); color: #220000; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+
+
+
 .hit-box-3d.active-led { color: #ff3333; background: linear-gradient(135deg, #400000 0%, #1a0000 100%); border-color: #ff3333; box-shadow: 0 0 8px rgba(255, 51, 51, 0.6), inset 0 1px 0 rgba(255,255,255,0.2); text-shadow: 0 0 6px rgba(255, 51, 51, 0.9); }
 .hit-box-3d.closed-led { color: #00ff00; background: linear-gradient(135deg, #003300 0%, #001200 100%); border-color: #00ff00; box-shadow: 0 0 8px rgba(0, 255, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.2); text-shadow: 0 0 6px rgba(0, 255, 0, 0.9); }
+
+
+
+
+
 .animated-led-hit { animation: led-3d-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 @keyframes led-3d-pop { 0% { transform: scale(0.6); filter: brightness(3); opacity: 0.5; } 50% { transform: scale(1.2); filter: brightness(2); } 100% { transform: scale(1); } }
 
@@ -523,7 +532,9 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
     .btn-start-3d { width: 90px; height: 90px; font-size: 12px; }
     .cricket-row-horizontal { gap: 4px !important; }
     .hit-box-3d { width: 14px !important; height: 18px !important; font-size: 11px !important; border-width: 1px !important; }
-    .cricket-seg-badge-3d { font-size: 12px !important; padding: 6px 0 !important; }
+   
+
+ .cricket-seg-badge-3d { font-size: 12px !important; padding: 6px 0 !important; }
 }
 
 
@@ -639,6 +650,76 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
     font-size: 12px !important;
 }
 
+/* =========================================================
+   CRICKET 2,44m AMPEL-SYSTEM (GELB / GRÜN / ROT-GESPERRT)
+   ========================================================= */
+.cricket-seg-badge-3d { 
+    width: 100% !important; 
+    max-width: 95px !important; 
+    background: linear-gradient(135deg, #2c2c2c 0%, #111111 100%) !important; 
+    color: #fff !important; 
+    font-size: clamp(15px, 2.5dvh, 22px) !important; 
+    font-weight: 900 !important; 
+    font-family: 'Segoe UI', sans-serif !important; 
+    text-align: center !important; 
+    padding: clamp(6px, 1.1dvh, 10px) 0 !important; 
+    border-radius: 8px !important; 
+    border: 2px solid #555 !important; 
+    box-shadow: 0 4px 0 #000, inset 0 1px 1px rgba(255,255,255,0.2) !important; 
+    transition: all 0.25s ease;
+}
+
+.cricket-seg-badge-3d.seg-open-scoring {
+    border-color: #00ea92 !important;
+    color: #00ea92 !important;
+    box-shadow: 0 0 14px rgba(0, 234, 146, 0.6) !important;
+}
+
+.cricket-seg-badge-3d.seg-dead-closed {
+    background: linear-gradient(135deg, #5a0000 0%, #2a0000 100%) !important;
+    border-color: #ff2a2a !important;
+    color: #ff6b6b !important;
+    text-decoration: line-through 3px #ff2a2a !important;
+    opacity: 0.75;
+    box-shadow: none !important;
+}
+
+.hit-box-3d { 
+    width: clamp(18px, 3.8vw, 32px) !important; 
+    height: clamp(22px, 3.6dvh, 34px) !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: center !important; 
+    font-size: clamp(12px, 2dvh, 18px) !important; 
+    font-weight: 900 !important; 
+    background: #141414 !important; 
+    border-radius: 5px !important; 
+    border: 2px solid #2a2a2a !important; 
+    color: transparent; 
+    transition: all 0.2s ease; 
+}
+
+.hit-box-3d.active-led { 
+    color: #000 !important; 
+    background: linear-gradient(180deg, #ffd54f 0%, #ff8f00 100%) !important; 
+    border-color: #ffe082 !important; 
+    box-shadow: 0 0 10px rgba(255, 160, 0, 0.7) !important; 
+}
+
+.hit-box-3d.closed-led { 
+    color: #002b11 !important; 
+    background: linear-gradient(180deg, #00ff88 0%, #00b359 100%) !important; 
+    border-color: #a3ffcb !important; 
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.8) !important; 
+}
+
+.hit-box-3d.dead-led { 
+    color: #ff9999 !important; 
+    background: linear-gradient(180deg, #8b0000 0%, #4a0000 100%) !important; 
+    border-color: #ff3333 !important; 
+    box-shadow: none !important; 
+    opacity: 0.7;
+}
 
 
 
@@ -2299,27 +2380,96 @@ function updateRangliste() {
 
 
 
- function updateCricketBildschirm() {
-   var h = cricketHits["Heim"], g = cricketHits["Gast"];
-   var textZahlen = "20,19,18,17,16,15,25"; var segmente = textZahlen.split(",").map(Number);
-   function generateLEDBoxes(hitCount, team, segmentNum) {
-     var boxesHtml = ""; var symbols = ["/", "X", "⨂"];
-     for (let i = 1; i <= 3; i++) {
-       var isHit = (hitCount >= i); var ledClass = "hit-box-3d"; var currentSymbol = "░";
-       if (isHit) { currentSymbol = symbols[i-1]; ledClass += (hitCount >= 3) ? " closed-led" : " active-led"; }
-       var animate = false; if (previousCricketHits && previousCricketHits[team][segmentNum] === (i - 1) && hitCount === i) { animate = true; }
-       if (animate) ledClass += " animated-led-hit";
-       boxesHtml += '<div class="' + ledClass + '">' + currentSymbol + '</div>';
-     }
-     return '<div class="cricket-zone-horizontal">' + boxesHtml + '</div>';
-   }
-   var heimRowHtml = '<div class="cricket-row-horizontal">'; segmente.forEach(function(num) { heimRowHtml += generateLEDBoxes(h[num], "Heim", num); }); heimRowHtml += '</div>';
-   var centerRowHtml = '<div class="cricket-row-horizontal" style="margin: 5px 0;">'; segmente.forEach(function(num) { var label = (num === 25) ? "BULL" : num; centerRowHtml += '<div class="cricket-seg-badge-3d">' + label + '</div>'; }); centerRowHtml += '</div>';
-   var gastRowHtml = '<div class="cricket-row-horizontal">'; segmente.forEach(function(num) { gastRowHtml += generateLEDBoxes(g[num], "Gast", num); }); gastRowHtml += '</div>';
-   const c3d = document.getElementById('cricket3DBoardBody');
-   if (c3d) { c3d.innerHTML = '<div style="color: #888; font-size: 12px; font-weight: bold; text-transform: uppercase; text-align: center; margin-bottom: -5px;">Heim-Hits</div>' + heimRowHtml + centerRowHtml + gastRowHtml + '<div style="color: #888; font-size: 12px; font-weight: bold; text-transform: uppercase; text-align: center; margin-top: -5px;">Gast-Hits</div>'; }
-   previousCricketHits = JSON.parse(JSON.stringify(cricketHits));
- }
+function updateCricketBildschirm() {
+    const segmente = new Array(20, 19, 18, 17, 16, 15, 25);
+    const c3d = document.getElementById('cricket3DBoardBody');
+    if (!c3d) return;
+
+    let heimRowHtml = '<div class="cricket-row-horizontal">';
+    segmente.forEach(function(num) {
+        let hHits = (cricketHits && cricketHits.Heim) ? (cricketHits.Heim[num] || 0) : 0;
+        let gHits = (cricketHits && cricketHits.Gast) ? (cricketHits.Gast[num] || 0) : 0;
+        let istTot = (hHits >= 3 && gHits >= 3);
+        let prevHits = (previousCricketHits && previousCricketHits.Heim) ? (previousCricketHits.Heim[num] || 0) : hHits;
+
+        heimRowHtml += '<div class="cricket-zone-horizontal">';
+        for (let i = 1; i <= 3; i++) {
+            let klasse = "hit-box-3d";
+            let symbol = "";
+            if (hHits >= i) {
+                if (istTot) {
+                    klasse += " dead-led";
+                    symbol = "✕";
+                } else if (hHits >= 3) {
+                    klasse += " closed-led";
+                    symbol = "✔";
+                } else {
+                    klasse += " active-led";
+                    symbol = i;
+                }
+                if (i > prevHits) klasse += " animated-led-hit";
+            }
+            heimRowHtml += '<div class="' + klasse + '">' + symbol + '</div>';
+        }
+        heimRowHtml += '</div>';
+    });
+    heimRowHtml += '</div>';
+
+    let centerRowHtml = '<div class="cricket-row-horizontal" style="margin: 5px 0;">';
+    segmente.forEach(function(num) {
+        let hHits = (cricketHits && cricketHits.Heim) ? (cricketHits.Heim[num] || 0) : 0;
+        let gHits = (cricketHits && cricketHits.Gast) ? (cricketHits.Gast[num] || 0) : 0;
+        let istTot = (hHits >= 3 && gHits >= 3);
+        let istOffen = (!istTot && (hHits >= 3 || gHits >= 3));
+
+        let badgeKlasse = "cricket-seg-badge-3d";
+        if (istTot) badgeKlasse += " seg-dead-closed";
+        else if (istOffen) badgeKlasse += " seg-open-scoring";
+
+        let label = (num === 25) ? "BULL" : num;
+        centerRowHtml += '<div class="' + badgeKlasse + '">' + label + '</div>';
+    });
+    centerRowHtml += '</div>';
+
+    let gastRowHtml = '<div class="cricket-row-horizontal">';
+    segmente.forEach(function(num) {
+        let hHits = (cricketHits && cricketHits.Heim) ? (cricketHits.Heim[num] || 0) : 0;
+        let gHits = (cricketHits && cricketHits.Gast) ? (cricketHits.Gast[num] || 0) : 0;
+        let istTot = (hHits >= 3 && gHits >= 3);
+        let prevHits = (previousCricketHits && previousCricketHits.Gast) ? (previousCricketHits.Gast[num] || 0) : gHits;
+
+        gastRowHtml += '<div class="cricket-zone-horizontal">';
+        for (let i = 1; i <= 3; i++) {
+            let klasse = "hit-box-3d";
+            let symbol = "";
+            if (gHits >= i) {
+                if (istTot) {
+                    klasse += " dead-led";
+                    symbol = "✕";
+                } else if (gHits >= 3) {
+                    klasse += " closed-led";
+                    symbol = "✔";
+                } else {
+                    klasse += " active-led";
+                    symbol = i;
+                }
+                if (i > prevHits) klasse += " animated-led-hit";
+            }
+            gastRowHtml += '<div class="' + klasse + '">' + symbol + '</div>';
+        }
+        gastRowHtml += '</div>';
+    });
+    gastRowHtml += '</div>';
+
+    c3d.innerHTML =
+        '<div style="color: #00d2ff; font-size: 12px; font-weight: bold; text-transform: uppercase; text-align: center; margin-bottom: 4px;">▲ Heim-Hits ▲</div>' +
+        heimRowHtml +
+        centerRowHtml +
+        gastRowHtml +
+        '<div style="color: #ff4d88; font-size: 12px; font-weight: bold; text-transform: uppercase; text-align: center; margin-top: 4px;">▼ Gast-Hits ▼</div>';
+
+    previousCricketHits = JSON.parse(JSON.stringify(cricketHits));
+}
 
 function beendeMatch(gewinnerKuerzel) {
     // ─── NEU: KILLT LAUFENDE ANLAUF-TIMER BEI EINEM GEWINN ───
