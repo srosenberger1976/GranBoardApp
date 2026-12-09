@@ -3983,7 +3983,7 @@ function druckeSpielberichtPDF() {
 const MKK_TEAM_DATENBANK = {
  "Team Alpha": {
  kapitaen: "Kapitän Alpha",
- spieler: ["Stefan", "Paul", "Sven", "Christian", "Ersatz A1", "Ersatz A2", "Ersatz A3", "Ersatz A4"]
+ spieler: ["Heim 1", "Heim 2", "Heim 3", "Heim 4", "Ersatz A1", "Ersatz A2", "Ersatz A3", "Ersatz A4"]
  },
  "Team Beta": {
  kapitaen: "Kapitän Beta",
@@ -4232,7 +4232,7 @@ function waehleTeamMKK(typ, vorauswahlGetaetigt = false) {
     document.getElementById(`container_${typ}Kapitaen`).innerHTML = `<input type="text" id="input_${typ}Kapitaen" value="Kapitän ${typ === 'Heim' ? 'H' : 'G'}" style="width: 100%; margin-top: 3px; box-sizing: border-box; background-color: #2a2a2a !important; color: #ffffff !important; border: 1px solid #555555 !important; padding: 6px !important; border-radius: 4px !important;">`;
     
     slots.forEach((slot, i) => {
-      let standardWert = (i < 4) ? (typ === 'Heim' ? ['Stefan','Paul','Heim 3','Heim 4'][i] : ['Gast 1','Gast 2','Gast 3','Gast 4'][i]) : (typ === 'Heim' ? 'Ersatz H' + (i-3) : 'Ersatz G' + (i-3));
+      let standardWert = (i < 4) ? (typ === 'Heim' ? ['Heim 1','Heim 2','Heim 3','Heim 4'][i] : ['Gast 1','Gast 2','Gast 3','Gast 4'][i]) : (typ === 'Heim' ? 'Ersatz H' + (i-3) : 'Ersatz G' + (i-3));
       document.getElementById(`container_${slot}`).innerHTML = `<input type="text" id="input_${slot}" value="${standardWert}" style="width: 100%; background-color: #2a2a2a !important; color: #ffffff !important; border: 1px solid #555555 !important; padding: 6px !important; border-radius: 4px !important;" oninput="pruefeEingabenFürWeiter()">`;
     });
     
