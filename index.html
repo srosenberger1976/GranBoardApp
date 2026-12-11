@@ -2481,6 +2481,9 @@ function beendeMatch(gewinnerKuerzel) {
     // ─────────────────────────────────────────────────────────
 
     playCustomSound('mkk_sound_win', 'gamewin.wav'); // 🔊 Dein originaler Code geht hier weiter...
+    triggerGranboardWinLed();
+
+
     let spiel = ligaSpiele[currentMatchIndex];
     // ... restlicher Code bleibt komplett unberührt ...
 
@@ -2902,6 +2905,8 @@ function playCustomSound(key, defaultFile) {
 function spieleLogikAusfuehren(hardwareKey) {
   let hit = EXACT_BOARD_MATRIX[hardwareKey];
   if (!hit) { hit = { v: 0, m: 1, t: "Fehlwurf" }; } //
+  triggerGranboardHitLed(hit);
+
 
     // Stoppt laufende F5-Anlauf-Timer sofort beim ersten echten Wurf!
     if (window.mkk_anlauf_timers && window.mkk_anlauf_timers.length > 0) {
@@ -3257,9 +3262,51 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
 
 
 
- async function confirmDartAndResetLed() { 
-   if (writeCharacteristic) { try { await writeCharacteristic.writeValueWithResponse(new Uint8Array()); await writeCharacteristic.writeValueWithResponse(new Uint8Array()); } catch(e) {} } 
- }
+const GRANBOARD_LED_POS = {
+    1: 29, 2: 12, 3: 56, 4: 35, 5: 23,
+    6: 41, 7: 2,  8: 8,  9: 17, 10: 44,
+    11: 11, 12: 20, 13: 38, 14: 14, 15: 47,
+    16: 5,  17: 53, 18: 32, 19: 59, 20: 26
+};
+
+// Lässt bei Single/Double das Segment blitzen und bei Triple/Bull den Regenbogen drehen
+async function triggerGranboardHitLed(hit) {
+    if (!writeCharacteristic || !hit) return;
+    try {
+        let animCmd;
+        if (hit.m === 3 || hit.v === 25) {
+            animCmd = new Uint8Array([0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        } else if (hit.v >= 1 && hit.v <= 20) {
+            const pos = GRANBOARD_LED_POS[hit.v] ?? 0;
+            const gruen = hit.m === 1 ? 0xFF : 0x00;
+            const blau  = hit.m === 2 ? 0xFF : 0x00;
+            animCmd = new Uint8Array([0x11, 0x00, gruen, blau, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, pos, 0x00, 0x00, 0x00, 0x00, 0x03]);
+        } else {
+            animCmd = new Uint8Array([0x11, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03]);
+        }
+        await writeCharacteristic.writeValueWithResponse(animCmd);
+    } catch (e) {
+        console.warn("Treffer-LED Fehler:", e);
+    }
+}
+
+// Lässt beim Matchgewinn den Regenbogen 3-mal drehen
+async function triggerGranboardWinLed() {
+    if (!writeCharacteristic) return;
+    try {
+        const winSpin = new Uint8Array([0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        for (let i = 0; i < 3; i++) {
+            await writeCharacteristic.writeValueWithResponse(winSpin);
+            if (i < 2) await new Promise(r => setTimeout(r, 1600));
+        }
+    } catch (e) {
+        console.warn("Sieg-LED Fehler:", e);
+    }
+}
+
+// Leere Dummy-Funktion beibehalten, damit bestehende Aufrufe keinen Fehler werfen
+async function confirmDartAndResetLed() {}
+
 
  function checkSegmentType(hit, typeNeeded) { if (typeNeeded === "Open") return true; if (typeNeeded === "Double") return hit.t === "Double" || hit.t === "Double Bull"; if (typeNeeded === "Master") return hit.t === "Triple" || hit.t === "Double" || hit.t === "Double Bull"; return true; }
  if(connectBtn) {
@@ -3316,14 +3363,12 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
 
 
        
-       writeCharacteristic = await service.getCharacteristic(GRANBOARD_WRITE_UUID);
-       
-       var init1 = new Uint8Array(), init2 = new Uint8Array(), init3 = new Uint8Array();
-       await writeCharacteristic.writeValueWithResponse(init1); await new Promise(r => setTimeout(r, 300));
-       await writeCharacteristic.writeValueWithResponse(init2); await new Promise(r => setTimeout(r, 150));
-       await writeCharacteristic.writeValueWithResponse(init3); await new Promise(r => setTimeout(r, 150));
-       
-       if (statusDiv) { statusDiv.textContent = "Status: Verbunden 🟢"; statusDiv.style.color = "#00ea92"; }
+writeCharacteristic = await service.getCharacteristic(GRANBOARD_WRITE_UUID);
+
+await triggerGranboardHitLed({ v: 25, m: 1 });
+
+if (statusDiv) { statusDiv.textContent = "Status: Verbunden 🟢"; statusDiv.style.color = "#00ea92"; }
+
        connectBtn.style.display = "none"; 
        log("GranBoard gekoppelt!");
      } catch (error) { 
@@ -4394,4 +4439,3 @@ document.addEventListener('visibilitychange', () => {
 </script>
 </body>
 </html>
-
