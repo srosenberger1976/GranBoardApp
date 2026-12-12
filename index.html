@@ -842,6 +842,12 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
     </button>
 </div>
 
+<div style="text-align: center; margin-bottom: 12px;">
+    <button type="button" onclick="starteTeamWarmwerfen('Heim')" 
+            style="background: linear-gradient(180deg, #ff9800 0%, #e65100 100%); color: white; padding: 14px 20px; font-weight: bold; border: none; border-top: 1px solid #ffcc80; border-radius: 10px; cursor: pointer; font-size: 15px; box-shadow: 0 6px 0 #8d3200, 0 10px 15px rgba(0,0,0,0.5); width: 100%; text-transform: uppercase;">
+        🎯 Warmwerfen starten (Erst Heim, dann Gast)
+    </button>
+</div>
 
  <button id="btnWeiterZuSpielauswahl" onclick="zeigeSpielAuswahl()" disabled style="background: #555; color: #aaa; border: none; padding: 12px; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: not-allowed; width: 100%; margin-top: 20px; text-transform: uppercase;">
  Bitte Auswahl treffen
@@ -996,9 +1002,21 @@ details.setup-accordion summary::-webkit-details-marker { display: none; }
 
     <!-- RUNDER 3D MATCH STARTEN BUTTON UNTEN RECHTS -->
     <div style="position: fixed; bottom: 20px; right: 20px; z-index: 99999;">
-        <button onclick="aktiviereLigaPlan(); startLigaSpiel();" class="btn-start-3d" id="btnStartLiga">
-            🎯<br>Match<br>Starten
-        </button>
+
+
+
+<!-- BUTTONS UNTEN RECHTS: WARMWERFEN + MATCH STARTEN -->
+<div style="position: fixed; bottom: 20px; right: 20px; z-index: 99999; display: flex; gap: 15px; align-items: center;">
+  <button type="button" onclick="starteWarmwerfen()" 
+          style="background: linear-gradient(145deg, #ff9800, #e65100); color: white; border: 2px solid #ffcc80; border-radius: 50px; padding: 14px 20px; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 0 #8d3200, 0 10px 20px rgba(0,0,0,0.7); text-transform: uppercase;">
+    🎯 Warmwerfen
+  </button>
+
+  <button onclick="aktiviereLigaPlan(); startLigaSpiel();" class="btn-start-3d" id="btnStartLiga">
+    🎯<br>Match<br>Starten
+  </button>
+</div>
+
     </div>
 </div>
 
@@ -1934,6 +1952,253 @@ function startLigaSpiel() {
 
 
 
+// Schaltet Spieler per Klick an/aus und aktualisiert sofort die aktive Reihenfolge
+window.warmwerfenAusgeschlossen = [];
+
+function toggleWarmwerfenSpieler(slot) {
+    if (!window.istWarmwerfen) return;
+    const spiel = ligaSpiele[currentMatchIndex];
+    if (!spiel) return;
+
+    const prefix = (window.warmwerfenTeam === 'Heim') ? 'H' : 'G';
+    const alleSlots = (prefix === 'H')
+        ? ['H1', 'H2', 'H3', 'H4', 'HE1', 'HE2', 'HE3', 'HE4']
+        : ['G1', 'G2', 'G3', 'G4', 'GE1', 'GE2', 'GE3', 'GE4'];
+
+    const idx = window.warmwerfenAusgeschlossen.indexOf(slot);
+    if (idx > -1) {
+        window.warmwerfenAusgeschlossen.splice(idx, 1); // Wieder aktivieren
+    } else {
+        // Mindestens 1 Spieler muss aktiv bleiben
+        const aktiveAnzahl = alleSlots.filter(s => !window.warmwerfenAusgeschlossen.includes(s)).length;
+        if (aktiveAnzahl <= 1) return;
+        window.warmwerfenAusgeschlossen.push(slot); // Abwählen
+    }
+
+    // Aktuellen Werfer merken, bevor wir die Liste neu aufbauen
+    const bisherigerWerfer = spiel.reihenfolge[activePlayerIdx];
+
+    // Die Spiel-Reihenfolge besteht ab sofort NUR noch aus den aktiven (nicht ausgeschlossenen) Spielern!
+    spiel.reihenfolge = alleSlots.filter(s => !window.warmwerfenAusgeschlossen.includes(s));
+
+    // Prüfen, ob der bisherige Werfer noch aktiv ist
+    const neuerIndex = spiel.reihenfolge.indexOf(bisherigerWerfer);
+    if (neuerIndex !== -1) {
+        activePlayerIdx = neuerIndex;
+    } else {
+        // Falls der aktive Werfer gerade abgewählt wurde -> auf 0 (ersten aktiven) setzen und Darts resetten
+        activePlayerIdx = 0;
+        dartCount = 0;
+        window.currentTurnDarts = [];
+    }
+
+    updateMultiScoreGrid(spiel);
+}
+
+
+
+
+
+// Startet das Einwerfen für beliebig viele Spieler (3, 5, etc.) eines Teams
+function starteTeamWarmwerfen(team) {
+    window.istWarmwerfen = true;
+    window.warmwerfenTeam = team;
+
+
+    // Beim Warmwerfen immer Full Bull (50/50) und Open In / Master Out erzwingen
+    window.selectedBullMode = "50/50";
+    selectedVariant = "OI/MO";
+
+
+
+    const heimName = document.getElementById('input_HeimName')?.value.trim() || "Heimteam";
+    const gastName = document.getElementById('input_GastName')?.value.trim() || "Gastteam";
+    const aktiverTeamName = (team === 'Heim') ? heimName : gastName;
+    const prefix = (team === 'Heim') ? 'H' : 'G';
+    const slots = (team === 'Heim') 
+        ? ['H1', 'H2', 'H3', 'H4', 'HE1', 'HE2', 'HE3', 'HE4'] 
+        : ['G1', 'G2', 'G3', 'G4', 'GE1', 'GE2', 'GE3', 'GE4'];
+
+    // 1. Prüfen, welche Spieler im Setup bereits eingetragen/ausgewählt wurden
+    let teilnehmer = [];
+    slots.forEach(slot => {
+        const val = document.getElementById(`input_${slot}`)?.value.trim();
+        if (val && val !== "" && val !== slot) {
+            teilnehmer.push({ slot: slot, name: val });
+        }
+    });
+
+    // 2. Falls noch niemand ausgewählt wurde: Alle Spieler aus der Team-Datenbank nehmen!
+    if (teilnehmer.length === 0 && typeof MKK_TEAM_SPEICHER !== 'undefined' && MKK_TEAM_SPEICHER[aktiverTeamName]) {
+        MKK_TEAM_SPEICHER[aktiverTeamName].spieler.slice(0, 8).forEach((spName, idx) => {
+            teilnehmer.push({ slot: slots[idx], name: spName });
+        });
+    }
+
+    // 3. Fallback für Testspiel ohne Namen (5 Einwerf-Plätze)
+    if (teilnehmer.length === 0) {
+        for (let i = 0; i < 5; i++) {
+            teilnehmer.push({ slot: slots[i], name: `${aktiverTeamName} Werfer ${i + 1}` });
+        }
+    }
+
+    // Namen und Reihenfolge für genau diese 3, 5 oder X Spieler setzen
+    activePlayerNames = {};
+    const aktiveReihenfolge = [];
+    teilnehmer.forEach(t => {
+        activePlayerNames[t.slot] = t.name;
+        aktiveReihenfolge.push(t.slot);
+    });
+
+    ligaSpiele = [
+        {
+            id: 0,
+            modus: `WARMWERFEN: ${aktiverTeamName.toUpperCase()} (${teilnehmer.length} Spieler)`,
+            heim: heimName,
+            gast: gastName,
+            type: "501",
+            reihenfolge: aktiveReihenfolge
+        }
+    ];
+    currentMatchIndex = 0;
+
+    // Bildschirm auf das Scoreboard umschalten
+    if (document.getElementById('setupForm')) document.getElementById('setupForm').style.setProperty('display', 'none', 'important');
+    if (document.getElementById('mainApp')) document.getElementById('mainApp').style.setProperty('display', 'block', 'important');
+    const tabNav = document.querySelector('.tab-navigation');
+    if (tabNav) tabNav.style.setProperty('display', 'flex', 'important');
+
+    ladeAktuellesMatch();
+
+    // Steuer-Buttons oben in der Mitte einblenden (inkl. 501 / Cricket Umschalter)
+    const amo = document.getElementById('activeMatchModusOben');
+    if (amo) {
+        const wechselModusText = (ligaSpiele[0].type === "501") ? "🎯 Zu Cricket wechseln" : "🔢 Zu 501 wechseln";
+        const weiterBtn = (team === 'Heim')
+            ? `<button onclick="starteTeamWarmwerfen('Gast')" style="background: #ff0055; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 13px;">⏭ Jetzt Gastteam einwerfen</button>`
+            : `<button onclick="beendeTeamWarmwerfenZurAufstellung()" style="background: #00ea92; color: #000; border: none; padding: 7px 14px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 13px;">✅ Einwerfen fertig → Aufstellung</button>`;
+
+        amo.innerHTML = `${team === 'Heim' ? '🔵 HEIM' : '🔴 GAST'} WIRFT EIN (${teilnehmer.length} Spieler) <br>
+        <div style="margin-top: 6px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+            <button onclick="wechsleWarmwerfenModus()" style="background: #2979ff; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;">
+                ${wechselModusText}
+            </button>
+            ${weiterBtn}
+        </div>`;
+    }
+
+    log(`🎯 Warmwerfen gestartet: ${aktiverTeamName} (${teilnehmer.length} Spieler)`);
+}
+
+
+function aktualisiereWarmwerfenLeiste() {
+    const amo = document.getElementById('activeMatchModusOben');
+    if (!amo || !window.istWarmwerfen) return;
+
+    const team = window.warmwerfenTeam || 'Heim';
+    const aktuell501 = (ligaSpiele[0] && ligaSpiele[0].type === "501");
+    const wechselModusText = aktuell501 ? "🎯 Cricket" : "🔢 501";
+
+    const weiterBtn = (team === 'Heim')
+        ? `<button onclick="starteTeamWarmwerfen('Gast')" style="background: #ff0055; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 11px; white-space: nowrap;">⏭ Gast</button>`
+        : '';
+
+    amo.innerHTML = `<div style="display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:nowrap;">
+        <span style="font-weight:900; color:#ffab40; font-size:12px; white-space:nowrap;">${team === 'Heim' ? '🔵 HEIM' : '🔴 GAST'}</span>
+        <button onclick="wechsleWarmwerfenModus()" style="background: #2979ff; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; white-space: nowrap;">
+            ${wechselModusText}
+        </button>
+        ${weiterBtn}
+        <button onclick="beendeTeamWarmwerfenZurAufstellung()" style="background: #00ea92; color: #000; border: none; padding: 5px 10px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 11px; white-space: nowrap;">
+            ✅ Auswahl
+        </button>
+    </div>`;
+
+    // Sorgt dafür, dass die große grüne Anzeige darunter nie abgeschnitten wird
+    const sd = document.getElementById('scoreDisplay');
+    if (sd && sd.parentElement) {
+        sd.parentElement.style.height = 'auto';
+        sd.parentElement.style.minHeight = '70px';
+        sd.style.fontSize = '2.4rem';
+        sd.style.lineHeight = '1.2';
+    }
+
+    if (!aktuell501 && typeof ladeWarmwerfenCricketFuerSpieler === 'function') {
+        setTimeout(() => {
+            ladeWarmwerfenCricketFuerSpieler(ligaSpiele[0].reihenfolge[activePlayerIdx]);
+        }, 50);
+    }
+}
+
+
+
+
+
+// Schaltet im Warmwerfen direkt zwischen 501 und Cricket um
+function wechsleWarmwerfenModus() {
+    if (!window.istWarmwerfen || !ligaSpiele[0]) return;
+    const aktuell501 = (ligaSpiele[0].type === "501");
+    ligaSpiele[0].type = aktuell501 ? "cricket" : "501";
+    ligaSpiele[0].modus = aktuell501 ? "WARMWERFEN: CRICKET" : "WARMWERFEN: 501 MO";
+
+    ladeAktuellesMatch();
+
+    const btn = document.querySelector('#activeMatchModusOben button');
+    if (btn) {
+        btn.textContent = aktuell501 ? "🔢 Zu 501 wechseln" : "🎯 Zu Cricket wechseln";
+    }
+}
+
+
+// Lädt beim Spielerwechsel im Warmwerfen-Cricket exakt das Board des aktuellen Spielers
+function ladeWarmwerfenCricketFuerSpieler(spielerKuerzel) {
+    if (!window.istWarmwerfen) return;
+    const spiel = ligaSpiele[currentMatchIndex];
+    if (!spiel || spiel.type === "501") return;
+
+    if (!window.warmwerfenCricketBoards) window.warmwerfenCricketBoards = {};
+    if (!window.warmwerfenCricketBoards[spielerKuerzel]) {
+        window.warmwerfenCricketBoards[spielerKuerzel] = { 15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0 };
+    }
+    cricketHits["Heim"] = { ...window.warmwerfenCricketBoards[spielerKuerzel] };
+    cricketHits["Gast"] = { 15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0 };
+    previousCricketHits = null;
+    updateCricketBildschirm();
+
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const name = activePlayerNames[spielerKuerzel] || spielerKuerzel;
+    if (scoreDisplay) scoreDisplay.innerText = `${name}: ${livePlayerScores[spielerKuerzel] || 0} Pkt.`;
+}
+
+
+
+
+// Kehrt sauber zurück zur Spielerauswahl, damit die Aufstellung eingetragen werden kann
+function beendeTeamWarmwerfenZurAufstellung() {
+    window.istWarmwerfen = false;
+    window.spielerStats = {};
+    // Nach dem Warmwerfen wieder die eingestellten Setup-Regeln übernehmen
+    window.selectedBullMode = document.getElementById('bullSelect')?.value || "50/50";
+    selectedVariant = document.getElementById('variantSelect')?.value || "OI/OO";
+
+
+    livePlayerScores = {};
+    heimGesamtPunkte = 0;
+    gastGesamtPunkte = 0;
+    currentMatchIndex = 0;
+
+    if (document.getElementById('setupForm')) document.getElementById('setupForm').style.setProperty('display', 'block', 'important');
+    if (document.getElementById('mainApp')) document.getElementById('mainApp').style.setProperty('display', 'none', 'important');
+    const tabNav = document.querySelector('.tab-navigation');
+    if (tabNav) tabNav.style.setProperty('display', 'none', 'important');
+
+    log("✅ Einwerfen beendet. Bitte jetzt die Aufstellung festlegen!");
+}
+
+
+
+
+
 function speichereSpielstand() {
     if (window.mkk_is_loading === true) return;
 
@@ -2060,19 +2325,45 @@ function updateMultiScoreGrid(spiel) {
 
 
 
+
     let summeHeim = 0;
     let summeGast = 0;
 
-    spiel.reihenfolge.forEach(function(k, idx) {
-        var score = livePlayerScores[k] || 0;
-        var aktivKlasse = (idx === activePlayerIdx) ? ' active' : '';
+    const anzuzeigendeSlots = window.istWarmwerfen
+        ? (window.warmwerfenTeam === 'Heim' ? ['H1','H2','H3','H4','HE1','HE2','HE3','HE4'] : ['G1','G2','G3','G4','GE1','GE2','GE3','GE4'])
+        : spiel.reihenfolge;
+
+    anzuzeigendeSlots.forEach(function(k) {
+        var idx = spiel.reihenfolge.indexOf(k);
+        var score = (livePlayerScores[k] !== undefined) ? livePlayerScores[k] : 501;
+        var aktivKlasse = (idx !== -1 && idx === activePlayerIdx) ? ' active' : '';
         var teamKlasse = k.startsWith("H") ? " team-h" : " team-g";
         if (k.startsWith("H")) {
             summeHeim += score;
         } else {
             summeGast += score;
         }
-        grid.innerHTML += '<div class="player-card' + teamKlasse + aktivKlasse + '"><div class="p-name">' + getAktuellenSpielerName(k, spiel.id) + ' (' + k + ')</div><div class="p-score">' + score + '</div></div>';
+
+        const isSkipped = window.istWarmwerfen && window.warmwerfenAusgeschlossen && window.warmwerfenAusgeschlossen.includes(k);
+        const clickAttr = window.istWarmwerfen ? `onclick="toggleWarmwerfenSpieler('${k}')" style="cursor:pointer; ${isSkipped ? 'opacity:0.25; filter:grayscale(100%);' : ''}" title="Klicken zum An-/Abwählen"` : '';
+
+
+        // Mini-Anzeige der geschlossenen Cricket-Felder für den Warmwerfen-Modus bauen
+        let cricketBadgeHtml = '';
+        if (window.istWarmwerfen && spiel.type !== "501" && !isSkipped) {
+            const b = (window.warmwerfenCricketBoards && window.warmwerfenCricketBoards[k]) || { 20:0, 19:0, 18:0, 17:0, 16:0, 15:0, 25:0 };
+            const felder = [20, 19, 18, 17, 16, 15, 25].map(num => {
+                const label = (num === 25) ? 'B' : num;
+                const hits = b[num] || 0;
+                if (hits >= 3) return `<span style="color:#00ea92; font-weight:900;">${label}✓</span>`;
+                if (hits > 0)  return `<span style="color:#ffab40;">${label}(${hits})</span>`;
+                return `<span style="color:#555;">${label}</span>`;
+            }).join(' ');
+            cricketBadgeHtml = `<div style="font-size: 0.72rem; margin-top: 4px; letter-spacing: 0.5px;">${felder}</div>`;
+        }
+
+        grid.innerHTML += `<div class="player-card${teamKlasse}${aktivKlasse}" ${clickAttr}><div class="p-name">${getAktuellenSpielerName(k, spiel.id)} (${k})${isSkipped ? ' ❌' : ''}</div><div class="p-score">${score}</div>${cricketBadgeHtml}</div>`;
+
     });
 
     if (!istCricket && spiel.reihenfolge.length === 4 && teamTotalContainer && teamTotalHeim && teamTotalGast) {
@@ -2480,6 +2771,17 @@ function beendeMatch(gewinnerKuerzel) {
     window.mkk_is_loading = false; // Schaltet den Ladeschutz sofort ab
     // ─────────────────────────────────────────────────────────
 
+    // Wenn Warmwerfen aktiv ist: Keine Punkte werten, einfach direkt nächste Runde starten!
+    if (window.istWarmwerfen) {
+        triggerGranboardWinLed();
+        alert("🎯 Warmwerfen-Leg gecheckt! Neue Einwerf-Runde startet sofort.");
+        ladeAktuellesMatch();
+        return;
+    }
+
+
+
+
     playCustomSound('mkk_sound_win', 'gamewin.wav'); // 🔊 Dein originaler Code geht hier weiter...
     triggerGranboardWinLed();
 
@@ -2742,11 +3044,19 @@ function manuellerSpielerWechsel() {
     window.currentTurnDarts = [];
     dartCount = 0;
 
-    // Zum nächsten Spieler in der Reihenfolge wechseln (2er Einzel oder 4er Doppel)
-    activePlayerIdx = (spiel.reihenfolge.length === 4)
-        ? (activePlayerIdx + 1) % 4
-        : (activePlayerIdx + 1) % 2;
-    window.activePlayerIdx = activePlayerIdx;
+// Springt zum nächsten NICHT-abgewählten Spieler
+let versuche = 0;
+do {
+    activePlayerIdx = (activePlayerIdx + 1) % spiel.reihenfolge.length;
+    versuche++;
+} while (
+    window.istWarmwerfen &&
+    window.warmwerfenAusgeschlossen &&
+    window.warmwerfenAusgeschlossen.includes(spiel.reihenfolge[activePlayerIdx]) &&
+    versuche < spiel.reihenfolge.length
+);
+
+
 
     if (typeof playCustomSound === 'function') {
         playCustomSound('mkk_sound_change', 'playerchange.wav');
@@ -2787,6 +3097,9 @@ function manuellerSpielerWechsel() {
     }
 
     if (typeof updateMultiScoreGrid === 'function') updateMultiScoreGrid(spiel);
+    if (typeof ladeWarmwerfenCricketFuerSpieler === 'function') ladeWarmwerfenCricketFuerSpieler(nk);
+
+
     if (typeof speichereSpielstand === 'function') speichereSpielstand();
     if (typeof confirmDartAndResetLed === 'function') confirmDartAndResetLed();
     if (typeof log === 'function') log("Manueller Spielerwechsel zu " + nName + " (" + nk + ")");
@@ -3120,30 +3433,76 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
         scoreDisplay.classList.remove('score-pop'); void scoreDisplay.offsetWidth; scoreDisplay.classList.add('score-pop');
       }
     }
-  }
+     } else {
+        let wert = hit.v, multiplikator = hit.m;
+        if ((wert >= 15 && wert <= 20) || wert === 25) {
+            if (window.istWarmwerfen) {
+                if (!window.warmwerfenCricketBoards) window.warmwerfenCricketBoards = {};
+                if (!window.warmwerfenCricketBoards[aktK]) {
+                    window.warmwerfenCricketBoards[aktK] = { 15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0 };
+                }
+                const meinBoard = window.warmwerfenCricketBoards[aktK];
+                for (let i = 0; i < multiplikator; i++) {
+                    if (meinBoard[wert] < 3) {
+                        meinBoard[wert]++;
+                    } else {
 
 
-  else {
-    let wert = hit.v, multiplikator = hit.m;
-    if ((wert >= 15 && wert <= 20) || wert === 25) {
-      for (let i = 0; i < multiplikator; i++) { 
-        if (cricketHits[teamName][wert] < 3) { 
-          cricketHits[teamName][wert]++; 
-        } else if (cricketHits[gegnerTeam][wert] < 3) { 
-          let punktWert = (wert === 25) ? 25 : wert; 
-          teamScores[teamName] += punktWert; 
-          if (!livePlayerScores[aktK]) livePlayerScores[aktK] = 0; 
-          livePlayerScores[aktK] += punktWert; 
-        } 
-      }
-      const scoreDisplay = document.getElementById('scoreDisplay');
-      if(scoreDisplay) scoreDisplay.innerText = "Heim: " + teamScores["Heim"] + " | Gast: " + teamScores["Gast"];
-      updateCricketBildschirm();
-      if (Object.values(cricketHits[teamName]).every(hits => hits >= 3) && teamScores[teamName] >= teamScores[gegnerTeam]) { 
-        beendeMatch(aktK); confirmDartAndResetLed(); return; 
-      }
+
+                        // Prüfen, ob mindestens ein anderer AKTIVER Mitspieler dieses Feld noch offen (< 3) hat
+                        const aktiveMitspieler = spiel.reihenfolge.filter(k => k !== aktK);
+                        const nochJemandOffen = aktiveMitspieler.some(k => {
+                            const b = window.warmwerfenCricketBoards[k];
+                            return !b || (b[wert] || 0) < 3;
+                        });
+
+                        // Punkte nur vergeben, wenn mindestens ein Mitspieler das Feld noch offen hat (oder wenn man ganz allein einwirft)
+                        if (aktiveMitspieler.length === 0 || nochJemandOffen) {
+                            let punktWert = (wert === 25) ? 25 : wert;
+                            if (!livePlayerScores[aktK]) livePlayerScores[aktK] = 0;
+                            livePlayerScores[aktK] += punktWert;
+                        }
+                    }
+                }
+
+                cricketHits["Heim"] = { ...meinBoard };
+                cricketHits["Gast"] = { 15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0 };
+
+const scoreDisplay = document.getElementById('scoreDisplay');
+if (scoreDisplay) scoreDisplay.innerText = `${aktName}: ${livePlayerScores[aktK] || 0} Pkt.`;
+updateCricketBildschirm();
+if (typeof updateMultiScoreGrid === 'function') updateMultiScoreGrid(spiel);
+
+if (Object.values(meinBoard).every(hits => hits >= 3)) {
+
+                    triggerGranboardWinLed();
+                    alert(`🎯 ${aktName} hat alle Cricket-Felder geschlossen!`);
+                    window.warmwerfenCricketBoards[aktK] = { 15:0, 16:0, 17:0, 18:0, 19:0, 20:0, 25:0 };
+                    livePlayerScores[aktK] = 0;
+                    cricketHits["Heim"] = { ...window.warmwerfenCricketBoards[aktK] };
+                    updateCricketBildschirm();
+                }
+            } else {
+                for (let i = 0; i < multiplikator; i++) {
+                    if (cricketHits[teamName][wert] < 3) {
+                        cricketHits[teamName][wert]++;
+                    } else if (cricketHits[gegnerTeam][wert] < 3) {
+                        let punktWert = (wert === 25) ? 25 : wert;
+                        teamScores[teamName] += punktWert;
+                        if (!livePlayerScores[aktK]) livePlayerScores[aktK] = 0;
+                        livePlayerScores[aktK] += punktWert;
+                    }
+                }
+                const scoreDisplay = document.getElementById('scoreDisplay');
+                if (scoreDisplay) scoreDisplay.innerText = "Heim: " + teamScores["Heim"] + " | Gast: " + teamScores["Gast"];
+                updateCricketBildschirm();
+                if (Object.values(cricketHits[teamName]).every(hits => hits >= 3) && teamScores[teamName] >= teamScores[gegnerTeam]) {
+                    beendeMatch(aktK); confirmDartAndResetLed(); return;
+                }
+            }
+        }
     }
-  }
+
  
   if (wurfGueltig) dartCount++;
  
@@ -3202,7 +3561,8 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
  setTimeout(() => {
  isPullingDarts = false;
  if (pullBanner) pullBanner.style.display = 'none';
- spiel.reihenfolge.length === 4 ? activePlayerIdx = (activePlayerIdx + 1) % 4 : activePlayerIdx = (activePlayerIdx + 1) % 2;
+    activePlayerIdx = (activePlayerIdx + 1) % spiel.reihenfolge.length;
+
  
  playCustomSound('mkk_sound_change', 'playerchange.wav'); // 🔊 Spielerwechsel Sound!
  
@@ -3233,10 +3593,13 @@ spiel.reihenfolge[activePlayerIdx], aktName = activePlayerNames[aktK];
         const fDiv = document.getElementById('freezeWarning');
         if (fDiv) fDiv.style.display = 'none';
       }
+        updateMultiScoreGrid(spiel);
+        if (typeof ladeWarmwerfenCricketFuerSpieler === 'function') {
+            ladeWarmwerfenCricketFuerSpieler(nK);
+        }
 
-      updateMultiScoreGrid(spiel);
-    }, pullDartsDuration); 
-  } else { 
+    }, pullDartsDuration);
+} else {
     if (spiel.type === "501" && spiel.reihenfolge.length === 4) {
       let partnerK = spiel.reihenfolge.find(k => k !== aktK && k.startsWith(aktK.charAt(0)));
       let g1K = spiel.reihenfolge.find(k => !k.startsWith(aktK.charAt(0))); 
@@ -3624,12 +3987,15 @@ function ladeAktuellesMatch() {
  
   let spiel = ligaSpiele[currentMatchIndex];
   
-    // MODUS & REGELN NACH OBEN SCHREIBEN
     const amo = document.getElementById('activeMatchModusOben');
     if (amo) {
-        let bullInfo = (window.selectedBullMode === "50/50") ? "Fat Bull 50/50" : "Split Bull 25/50";
-        let regelnInfo = (spiel.type === "501") ? ` (${selectedVariant} | ${bullInfo})` : ` (${bullInfo})`;
-        amo.innerHTML = `Spiel ${spiel.id}: ${spiel.modus}<div style="font-size: 11px; color: #00ea92; margin-top: 2px;">${regelnInfo}</div>`;
+        if (window.istWarmwerfen && typeof aktualisiereWarmwerfenLeiste === 'function') {
+            aktualisiereWarmwerfenLeiste();
+        } else {
+            let bullInfo = (window.selectedBullMode === "50/50") ? "Fat Bull 50/50" : "Split Bull 25/50";
+            let regelnInfo = (spiel.type === "501") ? `(${selectedVariant} | ${bullInfo})` : `(${bullInfo})`;
+            amo.innerHTML = `Spiel ${spiel.id}: ${spiel.modus} <div style="font-size: 11px; color: #00ea92; margin-top: 2px;">${regelnInfo}</div>`;
+        }
     }
 
  
